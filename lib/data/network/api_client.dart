@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:holyverso/core/config/app_config.dart';
+import 'package:holyverso/core/errors/app_error_mapper.dart';
 import 'package:holyverso/data/auth/token_storage.dart';
 import 'package:holyverso/presentation/state/auth/auth_controller.dart';
 
@@ -33,9 +34,10 @@ final dioProvider = Provider<Dio>((ref) {
             error.requestOptions.headers['Authorization'] != null;
         final deferAuthStateHandling =
             error.requestOptions.extra['deferAuthStateHandling'] == true;
-        final statusCode = error.response?.statusCode;
 
-        if (hasAuthHeader && !deferAuthStateHandling && statusCode == 401) {
+        if (hasAuthHeader &&
+            !deferAuthStateHandling &&
+            AppErrorMapper.isDefinitiveRejection(error)) {
           final authNotifier = ref.read(authControllerProvider.notifier);
           await authNotifier.markSessionExpired();
         }
