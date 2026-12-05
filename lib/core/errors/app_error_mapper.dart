@@ -6,9 +6,10 @@ import 'package:holyverso/core/l10n/app_localizations.dart';
 class AppErrorMapper {
   const AppErrorMapper._();
 
-  static const Set<String> _accountGoneCodes = {
-    'USER_NOT_FOUND',
+  static const Set<String> _definitiveRejectionCodes = {
+    'INVALID_TOKEN',
     'ACCOUNT_DELETED',
+    'USER_NOT_FOUND',
   };
 
   static String toMessage(
@@ -57,29 +58,22 @@ class AppErrorMapper {
     return fallback;
   }
 
-  static bool isUnauthorized(Object error) {
-    if (error is! DioException) return false;
-    final statusCode = error.response?.statusCode;
-    return statusCode == 401;
-  }
-
   static bool isRecoverableSessionError(Object error) {
     if (error is SocketException) return true;
     if (error is! DioException) return false;
     if (_isNetworkError(error)) return true;
+    if (isDefinitiveRejection(error)) return false;
 
     final statusCode = error.response?.statusCode;
-    return statusCode != null && statusCode >= 500;
+    if (statusCode != null && statusCode >= 500) return true;
+    return statusCode == 401 || statusCode == 403;
   }
 
   static bool isDefinitiveRejection(Object error) {
     if (error is! DioException) return false;
 
-    final statusCode = error.response?.statusCode;
-    if (statusCode == 401 || statusCode == 403) return true;
-
     final code = _errorCode(error);
-    return code != null && _accountGoneCodes.contains(code);
+    return code != null && _definitiveRejectionCodes.contains(code);
   }
 
   static String? backendCode(Object error) {

@@ -196,6 +196,9 @@ class DevotionalListeningController extends Notifier<DevotionalListeningState> {
   Future<void> stop() async {
     await _cancelPolling();
     await _player.stop();
+    if (!ref.mounted) {
+      return;
+    }
     state = DevotionalListeningState(
       configLoaded: state.configLoaded,
       enabled: state.enabled,

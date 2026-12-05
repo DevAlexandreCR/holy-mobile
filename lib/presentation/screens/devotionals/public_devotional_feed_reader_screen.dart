@@ -67,6 +67,7 @@ class _PublicDevotionalFeedReaderScreenState
     extends ConsumerState<PublicDevotionalFeedReaderScreen>
     with WidgetsBindingObserver {
   late final PageController _pageController;
+  late final DevotionalListeningController _listeningController;
   final TextEditingController _commentController = TextEditingController();
   final Map<String, ScrollController> _scrollControllers =
       <String, ScrollController>{};
@@ -84,6 +85,9 @@ class _PublicDevotionalFeedReaderScreenState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _listeningController = ref.read(
+      devotionalListeningControllerProvider.notifier,
+    );
     _pageController = PageController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _configureReader();
@@ -104,7 +108,7 @@ class _PublicDevotionalFeedReaderScreenState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(ref.read(devotionalListeningControllerProvider.notifier).stop());
+    unawaited(_listeningController.stop());
     _pageController.dispose();
     _commentController.dispose();
     for (final controller in _scrollControllers.values) {

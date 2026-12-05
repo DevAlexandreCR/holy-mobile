@@ -991,7 +991,7 @@ void main() {
 
     expect(find.text(hook), findsOneWidget);
     expect(find.text(title), findsOneWidget);
-    expect(find.text('Juan 3:16'), findsOneWidget);
+    expect(find.text('Juan 3:16 ->'), findsOneWidget);
   });
 
   testWidgets('shows subtle interpretation and inline fallback trend marker', (

@@ -141,7 +141,12 @@ class AuthController extends Notifier<AuthState> {
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: _mapError(error),
+        errorMessage: _mapError(
+          error,
+          businessCodeMessages: {
+            'RATE_LIMITED': _l10n.forgotPasswordTooManyAttempts,
+          },
+        ),
         clearInfo: true,
       );
       return false;
@@ -396,11 +401,15 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  String _mapError(Object error) {
+  String _mapError(
+    Object error, {
+    Map<String, String>? businessCodeMessages,
+  }) {
     return AppErrorMapper.toMessage(
       error,
       l10n: _l10n,
       fallbackMessage: _l10n.authRequestFailed,
+      businessCodeMessages: businessCodeMessages,
       allowInvalidCredentials: true,
     );
   }

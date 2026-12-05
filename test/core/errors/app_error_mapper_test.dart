@@ -6,17 +6,44 @@ import 'package:holyverso/core/errors/app_error_mapper.dart';
 
 void main() {
   group('AppErrorMapper.isDefinitiveRejection', () {
-    test('401 is definitive', () {
+    test('401 with INVALID_TOKEN is definitive', () {
       expect(
-        AppErrorMapper.isDefinitiveRejection(_statusError(401)),
+        AppErrorMapper.isDefinitiveRejection(
+          _statusError(401, code: 'INVALID_TOKEN'),
+        ),
         isTrue,
       );
     });
 
-    test('403 is definitive', () {
+    test('bare 401 without a code is not definitive', () {
+      expect(
+        AppErrorMapper.isDefinitiveRejection(_statusError(401)),
+        isFalse,
+      );
+    });
+
+    test('401 with AUTH_REQUIRED is not definitive', () {
+      expect(
+        AppErrorMapper.isDefinitiveRejection(
+          _statusError(401, code: 'AUTH_REQUIRED'),
+        ),
+        isFalse,
+      );
+    });
+
+    test('403 is not definitive', () {
       expect(
         AppErrorMapper.isDefinitiveRejection(_statusError(403)),
-        isTrue,
+        isFalse,
+      );
+    });
+
+    test('503 with SERVICE_UNAVAILABLE is not definitive', () {
+      expect(
+        AppErrorMapper.isDefinitiveRejection(
+          _statusError(503, code: 'SERVICE_UNAVAILABLE'),
+        ),
+        isFalse,
       );
     });
 
@@ -117,14 +144,35 @@ void main() {
       );
     });
 
-    test('401/403 are not recoverable', () {
+    test('bare 401 without a definitive code is recoverable', () {
       expect(
         AppErrorMapper.isRecoverableSessionError(_statusError(401)),
-        isFalse,
+        isTrue,
       );
+    });
+
+    test('403 is recoverable', () {
       expect(
         AppErrorMapper.isRecoverableSessionError(_statusError(403)),
+        isTrue,
+      );
+    });
+
+    test('401 with INVALID_TOKEN is not recoverable', () {
+      expect(
+        AppErrorMapper.isRecoverableSessionError(
+          _statusError(401, code: 'INVALID_TOKEN'),
+        ),
         isFalse,
+      );
+    });
+
+    test('503 with SERVICE_UNAVAILABLE is recoverable', () {
+      expect(
+        AppErrorMapper.isRecoverableSessionError(
+          _statusError(503, code: 'SERVICE_UNAVAILABLE'),
+        ),
+        isTrue,
       );
     });
 

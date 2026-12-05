@@ -97,6 +97,8 @@ class AppLocalizations {
   String get missingTokenError => _string('missingTokenError');
   String get resetPasswordAction => _string('resetPasswordAction');
   String get passwordResetSuccess => _string('passwordResetSuccess');
+  String get forgotPasswordTooManyAttempts =>
+      _string('forgotPasswordTooManyAttempts');
 
   String get verseScreenTitle => _string('verseScreenTitle');
   String get verseOfDayTag => _string('verseOfDayTag');
@@ -497,6 +499,8 @@ class AppLocalizations {
       'resetPasswordAction': 'Actualizar contraseña',
       'passwordResetSuccess':
           'Tu contraseña fue actualizada. Inicia sesión con la nueva.',
+      'forgotPasswordTooManyAttempts':
+          'Demasiados intentos. Vuelve a intentarlo más tarde.',
       'verseScreenTitle': 'Versículo del día',
       'verseOfDayTag': 'Versículo de hoy',
       'verseSubtitle': 'Renueva tu espíritu con la palabra diaria.',
@@ -865,6 +869,8 @@ class AppLocalizations {
       'resetPasswordAction': 'Update password',
       'passwordResetSuccess':
           'Your password was updated. Sign in with the new one.',
+      'forgotPasswordTooManyAttempts':
+          'Too many attempts. Please try again later.',
       'verseScreenTitle': 'Verse of the Day',
       'verseOfDayTag': 'Verse of the day',
       'verseSubtitle': 'Refresh your spirit with the daily word.',

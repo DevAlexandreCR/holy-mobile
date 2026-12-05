@@ -13,10 +13,13 @@ void main() {
   const storedToken = 'stored-token';
 
   group('AuthRepository.restoreSession definitive rejection', () {
-    test('401 clears the session and resolves to expired', () async {
+    test('401 INVALID_TOKEN clears the session and resolves to expired', () async {
       final tokenService = _FakeAuthTokenService(initialToken: storedToken);
       final apiClient = _FakeAuthApiClient(
-        meHandler: (_) async => throw _dioError(statusCode: 401),
+        meHandler: (_) async => throw _dioError(
+          statusCode: 401,
+          errorCode: 'INVALID_TOKEN',
+        ),
       );
       final repository = AuthRepository(apiClient, tokenService);
 
@@ -25,21 +28,6 @@ void main() {
       expect(result.status, AuthRestoreStatus.expired);
       expect(tokenService.clearTokenCalled, isTrue);
       expect(tokenService.clearSessionSnapshotCalled, isTrue);
-      expect(await tokenService.readToken(), isNull);
-      expect(apiClient.meCallCount, 1);
-    });
-
-    test('403 clears the session and resolves to expired', () async {
-      final tokenService = _FakeAuthTokenService(initialToken: storedToken);
-      final apiClient = _FakeAuthApiClient(
-        meHandler: (_) async => throw _dioError(statusCode: 403),
-      );
-      final repository = AuthRepository(apiClient, tokenService);
-
-      final result = await repository.restoreSession();
-
-      expect(result.status, AuthRestoreStatus.expired);
-      expect(tokenService.clearTokenCalled, isTrue);
       expect(await tokenService.readToken(), isNull);
       expect(apiClient.meCallCount, 1);
     });
@@ -88,6 +76,64 @@ void main() {
   });
 
   group('AuthRepository.restoreSession recoverable failure', () {
+    test(
+      '503 SERVICE_UNAVAILABLE with a cached snapshot keeps the token and resolves to authenticatedStale',
+      () async {
+        final snapshot = _snapshotJson();
+        final tokenService = _FakeAuthTokenService(
+          initialToken: storedToken,
+          initialSnapshot: snapshot,
+        );
+        final apiClient = _FakeAuthApiClient(
+          meHandler: (_) async => throw _dioError(
+            statusCode: 503,
+            errorCode: 'SERVICE_UNAVAILABLE',
+          ),
+        );
+        final repository = AuthRepository(apiClient, tokenService);
+
+        final result = await repository.restoreSession();
+
+        expect(result.status, AuthRestoreStatus.authenticatedStale);
+        expect(tokenService.clearTokenCalled, isFalse);
+        expect(await tokenService.readToken(), storedToken);
+      },
+    );
+
+    test(
+      'bare 401 without a definitive code keeps the token and resolves to reconnecting',
+      () async {
+        final tokenService = _FakeAuthTokenService(initialToken: storedToken);
+        final apiClient = _FakeAuthApiClient(
+          meHandler: (_) async => throw _dioError(statusCode: 401),
+        );
+        final repository = AuthRepository(apiClient, tokenService);
+
+        final result = await repository.restoreSession();
+
+        expect(result.status, AuthRestoreStatus.reconnecting);
+        expect(tokenService.clearTokenCalled, isFalse);
+        expect(await tokenService.readToken(), storedToken);
+      },
+    );
+
+    test(
+      '403 without a definitive code keeps the token and resolves to reconnecting',
+      () async {
+        final tokenService = _FakeAuthTokenService(initialToken: storedToken);
+        final apiClient = _FakeAuthApiClient(
+          meHandler: (_) async => throw _dioError(statusCode: 403),
+        );
+        final repository = AuthRepository(apiClient, tokenService);
+
+        final result = await repository.restoreSession();
+
+        expect(result.status, AuthRestoreStatus.reconnecting);
+        expect(tokenService.clearTokenCalled, isFalse);
+        expect(await tokenService.readToken(), storedToken);
+      },
+    );
+
     test(
       'network error with a cached snapshot resolves to authenticatedStale and keeps the token',
       () async {
