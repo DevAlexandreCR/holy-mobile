@@ -86,15 +86,66 @@ void main() {
       expect(state.isAuthenticated, isFalse);
     });
   });
+
+  group('AuthController.sendForgotPassword', () {
+    test(
+      '429 RATE_LIMITED shows the too-many-attempts message and keeps the '
+      'form on screen',
+      () async {
+        final container = _buildContainer(
+          AuthRestoreResult.missing(),
+          forgotPasswordError: _rateLimitedError(),
+        );
+        addTearDown(container.dispose);
+
+        container.read(authControllerProvider);
+        await _flushAsyncWork();
+
+        final notifier = container.read(authControllerProvider.notifier);
+        final success = await notifier.sendForgotPassword(
+          'tester@example.com',
+        );
+
+        final state = container.read(authControllerProvider);
+        expect(success, isFalse);
+        expect(
+          state.errorMessage,
+          'Demasiados intentos. Vuelve a intentarlo más tarde.',
+        );
+        expect(state.isLoading, isFalse);
+      },
+    );
+  });
 }
 
-ProviderContainer _buildContainer(AuthRestoreResult restoreResult) {
+ProviderContainer _buildContainer(
+  AuthRestoreResult restoreResult, {
+  Object? forgotPasswordError,
+}) {
   return ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWith(
-        (ref) => _FakeAuthRepository(restoreResult),
+        (ref) => _FakeAuthRepository(
+          restoreResult,
+          forgotPasswordError: forgotPasswordError,
+        ),
       ),
     ],
+  );
+}
+
+DioException _rateLimitedError() {
+  final requestOptions = RequestOptions(path: '/auth/forgot-password');
+  return DioException(
+    requestOptions: requestOptions,
+    response: Response(
+      requestOptions: requestOptions,
+      statusCode: 429,
+      data: {
+        'error': {'code': 'RATE_LIMITED', 'message': 'Too many requests'},
+      },
+    ),
+    type: DioExceptionType.badResponse,
   );
 }
 
@@ -117,10 +168,12 @@ AuthPayload _payload() {
 }
 
 class _FakeAuthRepository extends AuthRepository {
-  _FakeAuthRepository(this._restoreResult)
-    : super(AuthApiClient(Dio()), AuthTokenService());
+  _FakeAuthRepository(this._restoreResult, {Object? forgotPasswordError})
+    : _forgotPasswordError = forgotPasswordError,
+      super(AuthApiClient(Dio()), AuthTokenService());
 
   final AuthRestoreResult _restoreResult;
+  final Object? _forgotPasswordError;
 
   @override
   Future<AuthRestoreResult> restoreSession() async => _restoreResult;
@@ -133,4 +186,11 @@ class _FakeAuthRepository extends AuthRepository {
 
   @override
   Future<void> clearSession() async {}
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    if (_forgotPasswordError != null) {
+      throw _forgotPasswordError;
+    }
+  }
 }
